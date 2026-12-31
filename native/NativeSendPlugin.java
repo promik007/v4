@@ -2,6 +2,11 @@ package com.parthosaha.hourlysms;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.net.Uri;
+import android.os.PowerManager;
+import android.provider.Settings;
+import androidx.core.app.NotificationManagerCompat;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -85,6 +90,37 @@ public class NativeSendPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("SMS failed: " + e.getMessage());
         }
+    }
+
+    @PluginMethod
+    public void setReminder(PluginCall call) {
+        HourlyAlarm.save(getContext(), call.getBoolean("on", false), call.getInt("minute", 0));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void testReminder(PluginCall call) {
+        HourlyAlarm.test(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void reminderStatus(PluginCall call) {
+        Context c = getContext();
+        AlarmManager alarms = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        PowerManager power = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        JSObject out = new JSObject();
+        out.put("notifications", NotificationManagerCompat.from(c).areNotificationsEnabled());
+        out.put("exact", Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms());
+        out.put("battery", power.isIgnoringBatteryOptimizations(c.getPackageName()));
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", getContext().getPackageName(), null)));
+        call.resolve();
     }
 
     @PluginMethod

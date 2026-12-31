@@ -22,6 +22,7 @@ import { Log } from "./components/ui";
 import ViberPage from "./pages/ViberPage";
 import WhatsAppSmsPage from "./pages/WhatsAppSmsPage";
 import NldcPage from "./pages/NldcPage";
+import ReminderCheck from "./components/ReminderCheck";
 import SettingsPage from "./pages/SettingsPage";
 
 type Tab = "viber" | "wa" | "nldc";
@@ -137,18 +138,9 @@ export default function App() {
   useEffect(() => {
     if (!isApp) return;
     (async () => {
-      await LocalNotifications.cancel({ notifications: [{ id: 1 }] });
-      if (!remind.on) return;
-      const p = await LocalNotifications.requestPermissions();
-      if (p.display !== "granted") return flash("Allow notifications for reminders");
-      await LocalNotifications.schedule({
-        notifications: [{
-          id: 1,
-          title: "Hourly SMS",
-          body: "Time to send the hourly report",
-          schedule: { on: { minute: remind.minute, second: 0 }, allowWhileIdle: true },
-        }],
-      });
+      await LocalNotifications.cancel({ notifications: [{ id: 1 }] }); // old reminder
+      if (remind.on) await LocalNotifications.requestPermissions();
+      await Native.setReminder({ on: remind.on, minute: remind.minute });
     })().catch(() => flash("Could not set the reminder"));
   }, [remind.on, remind.minute]);
 
@@ -401,6 +393,7 @@ export default function App() {
       </>)}
       {showRemind && (
         <main className="mx-auto max-w-2xl space-y-4 px-4 py-4">
+          <ReminderCheck />
           <SettingsPage
             tpl={tpl}
             preview={ctx.sms}
